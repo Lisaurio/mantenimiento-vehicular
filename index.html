@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mantenimiento Vehicular">
+    <meta name="description" content="Libro de mantenimiento inteligente para vehículos - PWA">
+    <title>Mantenimiento Vehicular • PWA</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #0f172a;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .maintenance-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .maintenance-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        .nav-tab {
+            transition: all 0.2s ease;
+        }
+        
+        .nav-tab.active {
+            background-color: #0f172a;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+
+        .status-green { background-color: #22c55e; }
+        .status-yellow { background-color: #eab308; }
+        .status-red { background-color: #ef4444; }
+
+        .timeline-item {
+            position: relative;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
+        }
+        
+        .dark .timeline-item::before {
+            background: #334155;
+        }
+
+        .pwa-install-btn {
+            animation: pulse 2s infinite;
+        }
+
+        .metric-value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vehicle-tab {
+            transition: all 0.2s ease;
+        }
+
+        .vehicle-tab.active {
+            border-bottom: 3px solid #0f172a;
+            font-weight: 600;
+        }
+
+        .dark .vehicle-tab.active {
+            border-bottom-color: #64748b;
+        }
+
+        .data-table {
+            border-collapse: collapse;
+        }
+
+        .modal {
+            animation: fadeInScale 0.2s ease forwards;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .maintenance-row {
+            transition: background-color 0.1s ease;
+        }
+        
+        .maintenance-row:hover {
+            background-color: #f8fafc;
+        }
+        
+        .dark .maintenance-row:hover {
+            background-color: #1e2937;
+        }
+
+        .app-container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .simple-input {
+            transition: all 0.2s ease;
+        }
+        
+        .simple-input:focus {
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+        }
+
+        .stat-card {
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-1px);
+        }
+
+        .semaphore {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            box-shadow: 0 0 0 4px rgba(255,255,255,0.3);
+        }
+
+        .quick-action-btn {
+            transition: all 0.1s ease;
+        }
+        
+        .quick-action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .log-item {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-slate-900 dark:bg-white rounded-2xl flex items-center justify-center">
+                        <span class="text-white dark:text-slate-900 text-2xl font-bold">🚗</span>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-2xl font-semibold tracking-tighter">Mantenimiento</h1>
+                        <p class="text-[10px] text-slate-500 -mt-1">Vehicular</p>
+                    </div>
+                </div>
+
+                <!-- Vehicle Selector -->
+                <div class="flex items-center gap-x-2">
+                    <div id="vehicle-selector" class="flex bg-slate-100 dark:bg-slate-800 rounded-3xl p-1">
+                        <!-- Populated by JS -->
+                    </div>
+                    
+                    <!-- Dark mode toggle -->
+                    <button onclick="toggleDarkMode()" 
+                            class="w-10 h-10 flex items-center justify-center text-xl rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Navigation -->
+    <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-40">
+        <div class="max-w-screen-xl mx-auto px-4">
+            <div class="flex overflow-x-auto hide-scrollbar py-1 gap-1">
+                <button onclick="showSection('dashboard')" id="nav-dashboard"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 active bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                    <span>📊</span>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showSection('oil')" id="nav-oil"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>🛢️</span>
+                    <span>Aceite</span>
+                </button>
+                <button onclick="showSection('parts')" id="nav-parts"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>🔧</span>
+                    <span>Repuestos</span>
+                </button>
+                <button onclick="showSection('fuel')" id="nav-fuel"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>⛽</span>
+                    <span>Combustible</span>
+                </button>
+                <button onclick="showSection('stats')" id="nav-stats"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>📈</span>
+                    <span>Estadísticas</span>
+                </button>
+                <button onclick="showSection('settings')" id="nav-settings"
+                        class="nav-tab px-5 py-2.5 rounded-3xl text-sm font-medium flex items-center gap-x-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>⚙️</span>
+                    <span>Ajustes</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-screen-xl mx-auto px-4 pt-6 pb-24">
+        
+        <!-- DASHBOARD SECTION -->
+        <div id="dashboard" class="section active">
+            <div class="mb-6">
+                <div class="flex items-end justify-between mb-2">
+                    <div>
+                        <h2 class="font-display text-3xl font-semibold tracking-tighter">Dashboard</h2>
+                        <p class="text-slate-500 text-sm" id="dashboard-subtitle">Resumen de tu flota</p>
+                    </div>
+                    
+                    <button onclick="showQuickAddModal()" 
+                            class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-3xl text-sm font-semibold flex items-center gap-x-2 shadow-sm">
+                        <span>+</span>
+                        <span class="hidden sm:inline">Registrar mantenimiento</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Semaphore Status -->
+            <div class="mb-8">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-semibold text-lg">Estado general</h3>
+                            <p class="text-sm text-slate-500">Última actualización: <span id="last-update">hoy</span></p>
+                        </div>
+                        <div id="global-status" class="flex items-center gap-x-3">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    
+                    <div id="dashboard-semaphore" class="flex gap-4">
+                        <!-- Status cards populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Next Maintenances -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h3 class="font-semibold text-xl tracking-tight">Próximos mantenimientos</h3>
+                    <button onclick="showSection('oil')" class="text-xs px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-2xl text-slate-600 dark:text-slate-300 flex items-center gap-x-1 text-xs">
+                        Ver todo
+                    </button>
+                </div>
+                
+                <div id="next-maintenances" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Smart Assistant -->
+            <div class="mb-8">
+                <h3 class="font-semibold text-xl tracking-tight mb-3 px-1">Asistente inteligente</h3>
+                <div id="smart-assistant" class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-3xl">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- OIL SECTION -->
+        <div id="oil" class="section">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="font-display text-3xl font-semibold tracking-tighter">Cambio de aceite</h2>
+                    <p class="text-sm text-slate-500">Registro y próximos cambios</p>
+                </div>
+                <button onclick="showOilModal()" 
+                        class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 transition-colors text-white rounded-3xl text-sm font-semibold flex items-center gap-x-2">
+                    <span>+ Registrar cambio</span>
+                </button>
+            </div>
+
+            <!-- Oil Config -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 mb-6">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Intervalo por km</label>
+                        <div class="flex items-center gap-x-2">
+                            <input id="oil-interval-km" type="number" value="10000" class="simple-input w-24 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl text-sm" onchange="updateOilInterval()">
+                            <span class="text-xs text-slate-500">km</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Intervalo por tiempo</label>
+                        <div class="flex items-center gap-x-2">
+                            <input id="oil-interval-months" type="number" value="6" class="simple-input w-24 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl text-sm" onchange="updateOilInterval()">
+                            <span class="text-xs text-slate-500">meses</span>
+                        </div>
+                    </div>
+                    <div class="pt-5">
+                        <button onclick="saveOilInterval()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-2xl">Guardar configuración</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oil History -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <h4 class="font-semibold">Historial de cambios</h4>
+                    <div id="oil-count" class="text-xs bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-2xl"></div>
+                </div>
+                
+                <div id="oil-history" class="divide-y divide-slate-100 dark:divide-slate-700 max-h-[450px] overflow-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PARTS SECTION -->
+        <div id="parts" class="section">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="font-display text-3xl font-semibold tracking-tighter">Gestión de repuestos</h2>
+                    <p class="text-sm text-slate-500">Registro de cambios y mantenimientos</p>
+                </div>
+                <button onclick="showPartsModal()" 
+                        class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 transition-colors text-white rounded-3xl text-sm font-semibold flex items-center gap-x-2">
+                    <span>+ Registrar repuesto</span>
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <h4 class="font-semibold">Historial de repuestos</h4>
+                    <select id="parts-filter" onchange="filterParts()" class="text-xs px-3 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl">
+                        <option value="">Todos los repuestos</option>
+                    </select>
+                </div>
+                
+                <div id="parts-history" class="divide-y divide-slate-100 dark:divide-slate-700 max-h-[520px] overflow-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- FUEL SECTION -->
+        <div id="fuel" class="section">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="font-display text-3xl font-semibold tracking-tighter">Cargas de combustible / GNC</h2>
+                    <p class="text-sm text-slate-500">Control de consumo y costos</p>
+                </div>
+                <button onclick="showFuelModal()" 
+                        class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 transition-colors text-white rounded-3xl text-sm font-semibold flex items-center gap-x-2">
+                    <span>+ Registrar carga</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+                <!-- Fuel Stats -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 col-span-1 lg:col-span-3">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <div class="text-xs text-slate-500">Consumo promedio</div>
+                            <div id="fuel-avg-consumption" class="text-3xl font-semibold mt-1">—</div>
+                            <div class="text-xs text-emerald-600">km/litro</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-500">Costo por km</div>
+                            <div id="fuel-cost-per-km" class="text-3xl font-semibold mt-1">—</div>
+                            <div class="text-xs text-emerald-600">$ / km</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-500">Total cargado</div>
+                            <div id="fuel-total-spent" class="text-3xl font-semibold mt-1">—</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-500">Última carga</div>
+                            <div id="fuel-last" class="text-sm font-medium mt-1">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between">
+                    <h4 class="font-semibold">Historial de cargas</h4>
+                    <div id="fuel-count" class="text-xs px-3 py-1 bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-2xl"></div>
+                </div>
+                
+                <div id="fuel-history" class="divide-y divide-slate-100 dark:divide-slate-700 max-h-[420px] overflow-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- STATS SECTION -->
+        <div id="stats" class="section">
+            <div class="mb-6">
+                <h2 class="font-display text-3xl font-semibold tracking-tighter">Estadísticas</h2>
+                <p class="text-sm text-slate-500">Resumen de tu flota</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 rounded-3xl stat-card">
+                    <div class="text-xs font-medium text-slate-500">Total gastado</div>
+                    <div id="stat-total-spent" class="text-4xl font-semibold mt-1">$0</div>
+                    <div class="text-emerald-600 text-xs mt-1">en toda la flota</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 rounded-3xl stat-card">
+                    <div class="text-xs font-medium text-slate-500">Servicios realizados</div>
+                    <div id="stat-services-count" class="text-4xl font-semibold mt-1">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 rounded-3xl stat-card">
+                    <div class="text-xs font-medium text-slate-500">Último mantenimiento</div>
+                    <div id="stat-last-maintenance" class="text-lg font-medium mt-1">—</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 rounded-3xl stat-card">
+                    <div class="text-xs font-medium text-slate-500">Próximo mantenimiento</div>
+                    <div id="stat-next-maintenance" class="text-lg font-medium mt-1">—</div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-5">
+                <h4 class="font-semibold mb-4">Gasto por vehículo</h4>
+                <div id="stats-per-vehicle" class="space-y-4">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS SECTION -->
+        <div id="settings" class="section">
+            <div class="mb-6">
+                <h2 class="font-display text-3xl font-semibold tracking-tighter">Ajustes</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Vehicles -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6">
+                    <h4 class="font-semibold mb-4 flex items-center gap-x-2">
+                        <span>Vehículos</span>
+                    </h4>
+                    
+                    <div id="vehicles-list" class="space-y-3 mb-4">
+                        <!-- Populated by JS -->
+                    </div>
+                    
+                    <button onclick="showAddVehicleModal()" 
+                            class="w-full py-3 text-sm font-medium flex justify-center items-center gap-x-2 border border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-3xl">
+                        <span>+ Agregar vehículo</span>
+                    </button>
+                </div>
+
+                <!-- Maintenance Rules -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6">
+                    <h4 class="font-semibold mb-4">Reglas de mantenimiento</h4>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between items-center py-1">
+                            <div>Cambio de aceite</div>
+                            <div class="font-mono text-xs text-emerald-600">10.000 km / 6 meses</div>
+                        </div>
+                        <div class="flex justify-between items-center py-1">
+                            <div>Filtro de aire</div>
+                            <div class="font-mono text-xs text-emerald-600">15.000 km</div>
+                        </div>
+                        <div class="flex justify-between items-center py-1">
+                            <div>Bujías</div>
+                            <div class="font-mono text-xs text-emerald-600">30.000 km</div>
+                        </div>
+                        <div class="flex justify-between items-center py-1">
+                            <div>Batería</div>
+                            <div class="font-mono text-xs text-emerald-600">3 años</div>
+                        </div>
+                        
+                        <div class="pt-3 border-t text-xs text-slate-500">
+                            Las reglas son configurables por vehículo en el futuro.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Management -->
+                <div class="md:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6">
+                    <h4 class="font-semibold mb-4">Gestión de datos</h4>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button onclick="exportData()" class="flex items-center justify-center gap-x-2 px-4 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-3xl">
+                            📤 Exportar JSON
+                        </button>
+                        <button onclick="importData()" class="flex items-center justify-center gap-x-2 px-4 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-3xl">
+                            📥 Importar JSON
+                        </button>
+                        <button onclick="resetData()" class="flex items-center justify-center gap-x-2 px-4 py-3 text-sm font-medium border border-red-300 text-red-500 hover:bg-red-50 dark:hover:bg-red-950 rounded-3xl">
+                            🗑️ Reiniciar datos
+                        </button>
+                    </div>
+                    
+                    <div class="mt-4 text-xs text-center text-slate-500">
+                        Los datos se guardan automáticamente en tu navegador (localStorage)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Quick Add Button -->
+    <div class="fixed bottom-6 right-6 z-50">
+        <button onclick="showQuickAddModal()" 
+                class="w-14 h-14 shadow-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center text-white text-3xl rounded-full">
+            +
+        </button>
+    </div>
+
+    <!-- Modals -->
+    
+    <!-- Quick Add Modal -->
+    <div id="quick-add-modal" onclick="if (event.target.id === 'quick-add-modal') hideQuickAddModal()" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 w-full md:w-[420px] md:rounded-3xl md:m-4 rounded-t-3xl p-5">
+            <div class="flex justify-between items-center mb-4 px-1">
+                <h3 class="font-semibold text-xl">Registrar mantenimiento</h3>
+                <button onclick="hideQuickAddModal()" class="text-3xl leading-none text-slate-400 hover:text-slate-600">×</button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="quickAddAction('cambio_aceite')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950 dark:hover:bg-emerald-900 border border-emerald-200 dark:border-emerald-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🛢️</span>
+                    <span class="font-medium text-sm">Cambio de aceite</span>
+                </button>
+                
+                <button onclick="quickAddAction('filtro_aire')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 dark:hover:bg-sky-900 border border-sky-200 dark:border-sky-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🌀</span>
+                    <span class="font-medium text-sm">Filtro de aire</span>
+                </button>
+                
+                <button onclick="quickAddAction('filtro_aceite')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950 dark:hover:bg-amber-900 border border-amber-200 dark:border-amber-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🧴</span>
+                    <span class="font-medium text-sm">Filtro de aceite</span>
+                </button>
+                
+                <button onclick="quickAddAction('bujias')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950 dark:hover:bg-orange-900 border border-orange-200 dark:border-orange-800 rounded-3xl">
+                    <span class="text-3xl mb-1">⚡</span>
+                    <span class="font-medium text-sm">Bujías</span>
+                </button>
+                
+                <button onclick="quickAddAction('bateria')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🔋</span>
+                    <span class="font-medium text-sm">Batería</span>
+                </button>
+                
+                <button onclick="quickAddAction('pastillas_freno')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900 border border-red-200 dark:border-red-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🛑</span>
+                    <span class="font-medium text-sm">Frenos</span>
+                </button>
+                
+                <button onclick="quickAddAction('correa_distribucion')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950 dark:hover:bg-purple-900 border border-purple-200 dark:border-purple-800 rounded-3xl">
+                    <span class="text-3xl mb-1">🔄</span>
+                    <span class="font-medium text-sm">Correa distribución</span>
+                </button>
+                
+                <button onclick="quickAddAction('otro')" class="quick-action-btn flex flex-col items-center justify-center p-4 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-3xl">
+                    <span class="text-3xl mb-1">📝</span>
+                    <span class="font-medium text-sm">Otro</span>
+                </button>
+            </div>
+            
+            <div class="text-center mt-5">
+                <button onclick="hideQuickAddModal()" class="text-xs text-slate-500">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Oil Add Modal -->
+    <div id="oil-modal" onclick="if (event.target.id === 'oil-modal') hideOilModal()" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 w-full md:w-[480px] md:rounded-3xl md:m-4 rounded-t-3xl p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-xl">Registrar cambio de aceite</h3>
+                <button onclick="hideOilModal()" class="text-3xl leading-none text-slate-400">×</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Vehículo</label>
+                    <select id="oil-vehicle" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Fecha</label>
+                        <input type="date" id="oil-date" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Kilometraje</label>
+                        <input type="number" id="oil-km" placeholder="95000" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Marca de aceite</label>
+                        <input type="text" id="oil-brand" value="Shell Helix HX7" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Viscosidad</label>
+                        <input type="text" id="oil-viscosity" value="10W-40" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-3">
+                    <label class="flex items-center gap-x-2 cursor-pointer">
+                        <input type="checkbox" id="oil-filter" checked class="accent-emerald-600 w-4 h-4">
+                        <span class="text-sm">Filtro de aceite cambiado</span>
+                    </label>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Observaciones</label>
+                    <textarea id="oil-notes" rows="2" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm" placeholder="Todo en orden..."></textarea>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideOilModal()" class="flex-1 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-3xl">Cancelar</button>
+                <button onclick="saveOilChange()" class="flex-1 py-3 text-sm font-semibold bg-emerald-600 text-white rounded-3xl">Guardar cambio</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parts Modal -->
+    <div id="parts-modal" onclick="if (event.target.id === 'parts-modal') hidePartsModal()" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 w-full md:w-[480px] md:rounded-3xl md:m-4 rounded-t-3xl p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-xl">Registrar repuesto / mantenimiento</h3>
+                <button onclick="hidePartsModal()" class="text-3xl leading-none text-slate-400">×</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Vehículo</label>
+                    <select id="parts-vehicle" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Tipo de repuesto</label>
+                    <select id="parts-type" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                        <option value="filtro_aire">Filtro de aire</option>
+                        <option value="filtro_aceite">Filtro de aceite</option>
+                        <option value="filtro_combustible">Filtro de combustible</option>
+                        <option value="correa_distribucion">Correa de distribución</option>
+                        <option value="correa_auxiliar">Correa auxiliar</option>
+                        <option value="bomba_agua">Bomba de agua</option>
+                        <option value="bateria">Batería</option>
+                        <option value="pastillas_freno">Pastillas de freno</option>
+                        <option value="discos_freno">Discos de freno</option>
+                        <option value="amortiguadores">Amortiguadores</option>
+                        <option value="cubiertas">Cubiertas</option>
+                        <option value="bujias">Bujías</option>
+                        <option value="kit_embrague">Kit de embrague</option>
+                        <option value="gnc">Equipo GNC</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Fecha</label>
+                        <input type="date" id="parts-date" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Kilometraje</label>
+                        <input type="number" id="parts-km" placeholder="98000" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Marca</label>
+                        <input type="text" id="parts-brand" placeholder="Bosch, Mann..." class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Costo</label>
+                        <div class="flex items-center">
+                            <span class="px-3 text-sm">$</span>
+                            <input type="number" id="parts-cost" placeholder="25000" class="simple-input flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Observaciones</label>
+                    <textarea id="parts-notes" rows="2" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="hidePartsModal()" class="flex-1 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-3xl">Cancelar</button>
+                <button onclick="savePartsChange()" class="flex-1 py-3 text-sm font-semibold bg-emerald-600 text-white rounded-3xl">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fuel Modal -->
+    <div id="fuel-modal" onclick="if (event.target.id === 'fuel-modal') hideFuelModal()" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 w-full md:w-[480px] md:rounded-3xl md:m-4 rounded-t-3xl p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-xl">Registrar carga de combustible</h3>
+                <button onclick="hideFuelModal()" class="text-3xl leading-none text-slate-400">×</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Vehículo</label>
+                    <select id="fuel-vehicle" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Fecha</label>
+                        <input type="date" id="fuel-date" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Kilometraje</label>
+                        <input type="number" id="fuel-km" placeholder="98000" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Litros / m³</label>
+                        <input type="number" step="0.01" id="fuel-liters" placeholder="35" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Costo total</label>
+                        <div class="flex items-center">
+                            <span class="px-3 text-sm">$</span>
+                            <input type="number" id="fuel-cost" placeholder="12500" class="simple-input flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Tipo</label>
+                    <select id="fuel-type" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                        <option value="nafta">Nafta / Gasolina</option>
+                        <option value="gnc">GNC</option>
+                        <option value="diesel">Diésel</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Observaciones</label>
+                    <textarea id="fuel-notes" rows="2" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideFuelModal()" class="flex-1 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-3xl">Cancelar</button>
+                <button onclick="saveFuelLog()" class="flex-1 py-3 text-sm font-semibold bg-emerald-600 text-white rounded-3xl">Guardar carga</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Vehicle Modal -->
+    <div id="add-vehicle-modal" onclick="if (event.target.id === 'add-vehicle-modal') hideAddVehicleModal()" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 w-full md:w-[400px] md:rounded-3xl md:m-4 rounded-t-3xl p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-xl">Agregar vehículo</h3>
+                <button onclick="hideAddVehicleModal()" class="text-3xl leading-none text-slate-400">×</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-500">Nombre del vehículo</label>
+                    <input type="text" id="new-vehicle-name" placeholder="Fiat Cronos 2023" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Año</label>
+                        <input type="number" id="new-vehicle-year" value="2023" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-500">Kilometraje actual</label>
+                        <input type="number" id="new-vehicle-km" placeholder="45000" class="simple-input w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-3xl text-sm">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideAddVehicleModal()" class="flex-1 py-3 text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-3xl">Cancelar</button>
+                <button onclick="addNewVehicle()" class="flex-1 py-3 text-sm font-semibold bg-emerald-600 text-white rounded-3xl">Agregar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#0f172a');
+            
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+
+        // App State
+        let state = {
+            vehicles: [],
+            oilChanges: [],
+            maintenanceLogs: [],
+            fuelLogs: [],
+            settings: {
+                oilIntervalKm: 10000,
+                oilIntervalMonths: 6
+            },
+            currentVehicleId: null
+        };
+
+        // Default vehicles
+        const defaultVehicles = [
+            { id: 1, name: "Fiat Fiorino 2017", year: 2017, model: "Fiorino", km: 98000 },
+            { id: 2, name: "Ford EcoSport 2011 2.0 GNC", year: 2011, model: "EcoSport", km: 125000 }
+        ];
+
+        // Default oil changes
+        const defaultOilChanges = [
+            { id: 101, vehicle_id: 1, date: "2026-03-15", km: 95000, brand: "Shell Helix HX7", viscosity: "10W-40", filter_changed: true, notes: "Cambio regular", next_km: 105000, next_date: "2026-09-15" },
+            { id: 102, vehicle_id: 2, date: "2026-01-20", km: 118000, brand: "Mobil 1", viscosity: "5W-30", filter_changed: true, notes: "Aceite sintético", next_km: 128000, next_date: "2026-07-20" },
+            { id: 103, vehicle_id: 1, date: "2025-09-10", km: 85000, brand: "Shell Helix HX7", viscosity: "10W-40", filter_changed: true, notes: "", next_km: 95000, next_date: "2026-03-10" }
+        ];
+
+        const defaultMaintenanceLogs = [
+            { id: 201, vehicle_id: 1, type: "filtro_aire", date: "2026-02-10", km: 92000, brand: "Mann", cost: 8500, notes: "Filtro original" },
+            { id: 202, vehicle_id: 2, type: "bujias", date: "2025-11-05", km: 110000, brand: "NGK", cost: 12400, notes: "Juego completo" },
+            { id: 203, vehicle_id: 1, type: "bateria", date: "2024-06-15", km: 72000, brand: "Varta", cost: 32000, notes: "" },
+            { id: 204, vehicle_id: 2, type: "pastillas_freno", date: "2026-04-02", km: 121000, brand: "Brembo", cost: 18500, notes: "Delanteras" }
+        ];
+
+        const defaultFuelLogs = [
+            { id: 301, vehicle_id: 1, date: "2026-06-10", km: 97500, liters: 38.5, cost: 12500, type: "nafta", notes: "" },
+            { id: 302, vehicle_id: 2, date: "2026-06-15", km: 124800, liters: 14.2, cost: 8900, type: "gnc", notes: "Estación YPF" },
+            { id: 303, vehicle_id: 1, date: "2026-06-01", km: 95200, liters: 42, cost: 13800, type: "nafta", notes: "" },
+            { id: 304, vehicle_id: 2, date: "2026-05-20", km: 122500, liters: 12.8, cost: 8200, type: "gnc", notes: "" }
+        ];
+
+        // Load data from localStorage
+        function loadData() {
+            const savedState = localStorage.getItem('mantenimiento_vehicular');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    state = { ...state, ...parsed };
+                    
+                    // Ensure defaults if missing
+                    if (!state.vehicles || state.vehicles.length === 0) {
+                        state.vehicles = [...defaultVehicles];
+                    }
+                    if (!state.oilChanges || state.oilChanges.length === 0) {
+                        state.oilChanges = [...defaultOilChanges];
+                    }
+                    if (!state.maintenanceLogs || state.maintenanceLogs.length === 0) {
+                        state.maintenanceLogs = [...defaultMaintenanceLogs];
+                    }
+                    if (!state.fuelLogs || state.fuelLogs.length === 0) {
+                        state.fuelLogs = [...defaultFuelLogs];
+                    }
+                    if (!state.settings) {
+                        state.settings = { oilIntervalKm: 10000, oilIntervalMonths: 6 };
+                    }
+                } catch (e) {
+                    console.error("Error loading saved data", e);
+                    initializeDefaultData();
+                }
+            } else {
+                initializeDefaultData();
+            }
+            
+            // Set current vehicle
+            if (!state.currentVehicleId && state.vehicles.length > 0) {
+                state.currentVehicleId = state.vehicles[0].id;
+            }
+        }
+
+        function initializeDefaultData() {
+            state.vehicles = [...defaultVehicles];
+            state.oilChanges = [...defaultOilChanges];
+            state.maintenanceLogs = [...defaultMaintenanceLogs];
+            state.fuelLogs = [...defaultFuelLogs];
+            state.settings = { oilIntervalKm: 10000, oilIntervalMonths: 6 };
+        }
+
+        function saveData() {
+            localStorage.setItem('mantenimiento_vehicular', JSON.stringify(state));
+        }
+
+        // Initialize app
+        function initApp() {
+            initializeTailwind();
+            loadData();
+            
+            // Set initial dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('oil-date').value = today;
+            document.getElementById('parts-date').value = today;
+            document.getElementById('fuel-date').value = today;
+            
+            // Render everything
+            renderVehicleSelector();
+            renderDashboard();
+            renderOilHistory();
+            renderPartsHistory();
+            renderFuelHistory();
+            updateFuelStats();
+            renderSettings();
+            updateOilIntervalInputs();
+            
+            // Show dashboard by default
+            showSection('dashboard');
+            
+            // PWA Setup
+            setupPWA();
+            
+            // Update last update time
+            document.getElementById('last-update').textContent = new Date().toLocaleDateString('es-AR', {month: 'short', day: 'numeric'});
+            
+            // Auto save on any change
+            setInterval(() => {
+                saveData();
+            }, 30000);
+            
+            // Initial smart assistant
+            setTimeout(() => {
+                if (document.getElementById('dashboard').classList.contains('active')) {
+                    renderSmartAssistant();
+                }
+            }, 1200);
+        }
+
+        function updateOilIntervalInputs() {
+            document.getElementById('oil-interval-km').value = state.settings.oilIntervalKm;
+            document.getElementById('oil-interval-months').value = state.settings.oilIntervalMonths;
+        }
+
+        function updateOilInterval() {
+            // Just preview, save on button click
+        }
+
+        function saveOilInterval() {
+            const km = parseInt(document.getElementById('oil-interval-km').value);
+            const months = parseInt(document.getElementById('oil-interval-months').value);
+            
+            if (km && months) {
+                state.settings.oilIntervalKm = km;
+                state.settings.oilIntervalMonths = months;
+                saveData();
+                
+                // Recalculate next dates if needed
+                recalculateNextOilDates();
+                
+                showToast("Configuración de aceite guardada");
+                renderDashboard();
+                renderOilHistory();
+            }
+        }
+
+        function recalculateNextOilDates() {
+            // Simple recalculation for existing oil logs
+            state.oilChanges.forEach(change => {
+                if (!change.next_km) {
+                    change.next_km = change.km + state.settings.oilIntervalKm;
+                }
+                if (!change.next_date) {
+                    const date = new Date(change.date);
+                    date.setMonth(date.getMonth() + state.settings.oilIntervalMonths);
+                    change.next_date = date.toISOString().split('T')[0];
+                }
+            });
+            saveData();
+        }
+
+        // Vehicle selector
+        function renderVehicleSelector() {
+            const container = document.getElementById('vehicle-selector');
+            container.innerHTML = '';
+            
+            state.vehicles.forEach(vehicle => {
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-1.5 text-sm font-medium rounded-3xl transition-all flex items-center gap-x-1.5 ${state.currentVehicleId === vehicle.id ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`;
+                
+                btn.innerHTML = `
+                    <span>${vehicle.name.split(' ')[0]}</span>
+                `;
+                
+                btn.onclick = () => {
+                    state.currentVehicleId = vehicle.id;
+                    saveData();
+                    renderVehicleSelector();
+                    renderDashboard();
+                    renderOilHistory();
+                    renderPartsHistory();
+                    renderFuelHistory();
+                    updateFuelStats();
+                };
+                
+                container.appendChild(btn);
+            });
+        }
+
+        // Show section
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            
+            // Show selected
+            document.getElementById(section).classList.add('active');
+            
+            // Update nav active styles
+            document.querySelectorAll('[id^="nav-"]').forEach(el => {
+                el.classList.remove('active', 'bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
+                el.classList.add('hover:bg-slate-100', 'dark:hover:bg-slate-800');
+            });
+            
+            const navBtn = document.getElementById('nav-' + section);
+            if (navBtn) {
+                navBtn.classList.add('active', 'bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
+                navBtn.classList.remove('hover:bg-slate-100', 'dark:hover:bg-slate-800');
+            }
+            
+            // Refresh content
+            if (section === 'dashboard') {
+                renderDashboard();
+                renderSmartAssistant();
+            } else if (section === 'oil') {
+                renderOilHistory();
+            } else if (section === 'parts') {
+                renderPartsHistory();
+            } else if (section === 'fuel') {
+                renderFuelHistory();
+                updateFuelStats();
+            } else if (section === 'stats') {
+                renderStats();
+            }
+        }
+
+        // Dashboard rendering
+        function renderDashboard() {
+            const container = document.getElementById('dashboard-semaphore');
+            container.innerHTML = '';
+            
+            if (!state.currentVehicleId) return;
+            
+            const vehicle = state.vehicles.find(v => v.id === state.currentVehicleId);
+            if (!vehicle) return;
+            
+            // Update subtitle
+            document.getElementById('dashboard-subtitle').innerHTML = `Vehículo seleccionado: <span class="font-semibold">${vehicle.name}</span>`;
+            
+            // Get next maintenances
+            const nextMaintenances = getNextMaintenances(vehicle.id);
+            
+            // Global status
+            const globalStatusContainer = document.getElementById('global-status');
+            globalStatusContainer.innerHTML = '';
+            
+            let overallStatus = 'green';
+            let urgentCount = 0;
+            let warningCount = 0;
+            
+            nextMaintenances.forEach(m => {
+                if (m.status === 'red') {
+                    overallStatus = 'red';
+                    urgentCount++;
+                } else if (m.status === 'yellow' && overallStatus !== 'red') {
+                    overallStatus = 'yellow';
+                    warningCount++;
+                }
+            });
+            
+            let statusHTML = '';
+            if (overallStatus === 'green') {
+                statusHTML = `<div class="flex items-center gap-x-2"><div class="semaphore status-green"></div> <span class="font-semibold text-emerald-600">Todo al día</span></div>`;
+            } else if (overallStatus === 'yellow') {
+                statusHTML = `<div class="flex items-center gap-x-2"><div class="semaphore status-yellow"></div> <span class="font-semibold text-yellow-600">${warningCount} próximo</span></div>`;
+            } else {
+                statusHTML = `<div class="flex items-center gap-x-2"><div class="semaphore status-red"></div> <span class="font-semibold text-red-600">${urgentCount} vencido</span></div>`;
+            }
+            
+            globalStatusContainer.innerHTML = statusHTML;
+            
+            // Next maintenances cards (top 3)
+            const nextContainer = document.getElementById('next-maintenances');
+            nextContainer.innerHTML = '';
+            
+            if (nextMaintenances.length === 0) {
+                nextContainer.innerHTML = `<div class="col-span-3 p-5 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl"><p class="text-sm text-slate-400">No hay mantenimientos registrados</p></div>`;
+                return;
+            }
+            
+            nextMaintenances.slice(0, 3).forEach(maintenance => {
+                const card = document.createElement('div');
+                card.className = `maintenance-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-3xl`;
+                
+                let statusIcon = '';
+                let statusColor = '';
+                
+                if (maintenance.status === 'red') {
+                    statusIcon = '🔴';
+                    statusColor = 'text-red-600';
+                } else if (maintenance.status === 'yellow') {
+                    statusIcon = '🟡';
+                    statusColor = 'text-yellow-600';
+                } else {
+                    statusIcon = '🟢';
+                    statusColor = 'text-emerald-600';
+                }
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-semibold">${maintenance.typeLabel}</div>
+                            <div class="text-xs text-slate-500">${maintenance.lastDate || 'Sin registro'}</div>
+                        </div>
+                        <div class="text-2xl">${statusIcon}</div>
+                    </div>
+                    
+                    <div class="space-y-1.5 text-sm">
+                        <div class="flex justify-between">
+                            <div class="text-xs text-slate-500">Último</div>
+                            <div class="font-medium">${maintenance.lastKm ? maintenance.lastKm.toLocaleString() + ' km' : '-'}</div>
+                        </div>
+                        
+                        <div class="flex justify-between">
+                            <div class="text-xs text-slate-500">Próximo</div>
+                            <div class="font-medium">${maintenance.nextKm ? maintenance.nextKm.toLocaleString() + ' km' : maintenance.nextDate}</div>
+                        </div>
+                        
+                        <div class="pt-1 flex justify-between items-center">
+                            <div class="text-xs font-medium ${statusColor}">
+                                ${maintenance.daysLeft !== undefined ? maintenance.daysLeft + ' días' : ''}
+                                ${maintenance.kmLeft !== undefined && maintenance.kmLeft > 0 ? ' • ' + maintenance.kmLeft.toLocaleString() + ' km' : ''}
+                            </div>
+                            
+                            <div class="text-xs px-2 py-0.5 rounded-xl ${maintenance.status === 'red' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300' : maintenance.status === 'yellow' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'}">
+                                ${maintenance.status === 'red' ? 'VENCIDO' : maintenance.status === 'yellow' ? 'PRÓXIMO' : 'OK'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                nextContainer.appendChild(card);
+            });
+        }
+
+        function getNextMaintenances(vehicleId) {
+            const vehicle = state.vehicles.find(v => v.id === vehicleId);
+            if (!vehicle) return [];
+            
+            const next = [];
+            const currentKm = vehicle.km;
+            const today = new Date();
+            
+            // Oil change
+            const lastOil = state.oilChanges
+                .filter(o => o.vehicle_id === vehicleId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+            
+            if (lastOil) {
+                const intervalKm = state.settings.oilIntervalKm;
+                const intervalMonths = state.settings.oilIntervalMonths;
+                
+                const nextOilKm = lastOil.next_km || (lastOil.km + intervalKm);
+                const nextOilDate = lastOil.next_date || calculateNextDate(lastOil.date, intervalMonths);
+                
+                const kmLeft = nextOilKm - currentKm;
+                const dateLeft = new Date(nextOilDate);
+                const daysLeft = Math.ceil((dateLeft - today) / (1000 * 60 * 60 * 24));
+                
+                let status = 'green';
+                if (kmLeft <= 0 || daysLeft <= 0) status = 'red';
+                else if (kmLeft < 1000 || daysLeft < 30) status = 'yellow';
+                
+                next.push({
+                    type: 'cambio_aceite',
+                    typeLabel: 'Cambio de aceite',
+                    lastDate: lastOil.date,
+                    lastKm: lastOil.km,
+                    nextKm: nextOilKm,
+                    nextDate: nextOilDate,
+                    kmLeft: kmLeft,
+                    daysLeft: daysLeft,
+                    status: status
+                });
+            } else {
+                // No oil yet
+                next.push({
+                    type: 'cambio_aceite',
+                    typeLabel: 'Cambio de aceite',
+                    lastDate: null,
+                    lastKm: null,
+                    nextKm: currentKm + 5000,
+                    nextDate: null,
+                    kmLeft: 5000,
+                    daysLeft: 90,
+                    status: 'yellow'
+                });
+            }
+            
+            // Other maintenances
+            const maintenanceTypes = [
+                { type: 'filtro_aire', label: 'Filtro de aire', intervalKm: 15000 },
+                { type: 'bujias', label: 'Bujías', intervalKm: 30000 },
+                { type: 'bateria', label: 'Batería', intervalDays: 1095 },
+                { type: 'pastillas_freno', label: 'Pastillas de freno', intervalKm: 25000 },
+                { type: 'gnc', label: 'Equipo GNC', intervalDays: 365 }
+            ];
+            
+            maintenanceTypes.forEach(mt => {
+                const logs = state.maintenanceLogs
+                    .filter(m => m.vehicle_id === vehicleId && m.type === mt.type)
+                    .sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                const lastLog = logs[0];
+                
+                let nextKm = null;
+                let nextDate = null;
+                let kmLeft = null;
+                let daysLeft = null;
+                
+                if (lastLog) {
+                    if (mt.intervalKm) {
+                        nextKm = lastLog.km + mt.intervalKm;
+                        kmLeft = nextKm - currentKm;
+                    }
+                    if (mt.intervalDays) {
+                        const d = new Date(lastLog.date);
+                        d.setDate(d.getDate() + mt.intervalDays);
+                        nextDate = d.toISOString().split('T')[0];
+                        daysLeft = Math.ceil((new Date(nextDate) - today) / (1000 * 60 * 60 * 24));
+                    }
+                } else {
+                    // No previous, suggest soon
+                    if (mt.intervalKm) {
+                        nextKm = currentKm + mt.intervalKm * 0.6;
+                        kmLeft = nextKm - currentKm;
+                    }
+                    if (mt.intervalDays) {
+                        const d = new Date();
+                        d.setDate(d.getDate() + Math.round(mt.intervalDays * 0.6));
+                        nextDate = d.toISOString().split('T')[0];
+                        daysLeft = Math.ceil((new Date(nextDate) - today) / (1000 * 60 * 60 * 24));
+                    }
+                }
+                
+                let status = 'green';
+                
+                if ((kmLeft !== null && kmLeft <= 0) || (daysLeft !== null && daysLeft <= 0)) {
+                    status = 'red';
+                } else if ((kmLeft !== null && kmLeft < 2000) || (daysLeft !== null && daysLeft < 30)) {
+                    status = 'yellow';
+                }
+                
+                next.push({
+                    type: mt.type,
+                    typeLabel: mt.label,
+                    lastDate: lastLog ? lastLog.date : null,
+                    lastKm: lastLog ? lastLog.km : null,
+                    nextKm: nextKm,
+                    nextDate: nextDate,
+                    kmLeft: kmLeft,
+                    daysLeft: daysLeft,
+                    status: status
+                });
+            });
+            
+            // Sort: red first, then yellow, then green
+            return next.sort((a, b) => {
+                const order = { red: 0, yellow: 1, green: 2 };
+                return order[a.status] - order[b.status];
+            });
+        }
+
+        function calculateNextDate(dateStr, months) {
+            const date = new Date(dateStr);
+            date.setMonth(date.getMonth() + months);
+            return date.toISOString().split('T')[0];
+        }
+
+        // Smart Assistant
+        function renderSmartAssistant() {
+            const container = document.getElementById('smart-assistant');
+            if (!state.currentVehicleId) return;
+            
+            const vehicle = state.vehicles.find(v => v.id === state.currentVehicleId);
+            const nextM = getNextMaintenances(vehicle.id);
+            
+            let html = `<div class="flex items-center gap-3"><div class="text-xl">🤖</div><div class="flex-1"><div class="font-semibold">Asistente de mantenimiento</div>`;
+            
+            const suggestions = [];
+            
+            nextM.forEach(m => {
+                if (m.status === 'red') {
+                    suggestions.push(`<span class="font-medium">${m.typeLabel} está vencido.</span>`);
+                } else if (m.status === 'yellow') {
+                    if (m.daysLeft !== null && m.daysLeft < 20) {
+                        suggestions.push(`${m.typeLabel} vence en <span class="font-semibold">${m.daysLeft} días</span>.`);
+                    } else if (m.kmLeft !== null && m.kmLeft < 1500) {
+                        suggestions.push(`${m.typeLabel} en aprox. <span class="font-semibold">${m.kmLeft} km</span>.`);
+                    }
+                }
+            });
+            
+            // Oil specific suggestion
+            const lastOil = state.oilChanges.filter(o => o.vehicle_id === vehicle.id).sort((a,b) => new Date(b.date) - new Date(a.date))[0];
+            if (lastOil) {
+                const brand = lastOil.brand;
+                suggestions.push(`Último aceite usado: <span class="font-medium">${brand}</span>.`);
+            }
+            
+            if (suggestions.length > 0) {
+                html += `<div class="text-sm mt-1 opacity-90">${suggestions.join(' ')}</div>`;
+            } else {
+                html += `<div class="text-sm mt-1 opacity-90">Todo se encuentra al día. ¡Buen trabajo!</div>`;
+            }
+            
+            html += `</div></div>`;
+            
+            container.innerHTML = html;
+        }
+
+        // Render Oil History
+        function renderOilHistory() {
+            const container = document.getElementById('oil-history');
+            container.innerHTML = '';
+            
+            const vehicleId = state.currentVehicleId;
+            if (!vehicleId) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">Selecciona un vehículo</div>`;
+                return;
+            }
+            
+            const filtered = state.oilChanges
+                .filter(o => o.vehicle_id === vehicleId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            document.getElementById('oil-count').innerHTML = `${filtered.length} registros`;
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">No hay cambios de aceite registrados</div>`;
+                return;
+            }
+            
+            filtered.forEach(change => {
+                const div = document.createElement('div');
+                div.className = `px-5 py-4 maintenance-row flex flex-col md:flex-row md:items-center justify-between gap-3`;
+                
+                const nextKm = change.next_km || (change.km + state.settings.oilIntervalKm);
+                const nextDate = change.next_date || calculateNextDate(change.date, state.settings.oilIntervalMonths);
+                
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-baseline gap-x-2">
+                            <span class="font-semibold">${change.date}</span>
+                            <span class="text-emerald-600 text-xs font-mono">${change.km.toLocaleString()} km</span>
+                        </div>
+                        <div class="text-sm">
+                            <span class="font-medium">${change.brand}</span> 
+                            <span class="text-xs text-slate-500">(${change.viscosity})</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 md:gap-6 text-xs">
+                        <div>
+                            <div class="text-emerald-600 font-medium">Próximo</div>
+                            <div>${nextDate} <span class="font-mono">(${nextKm.toLocaleString()} km)</span></div>
+                        </div>
+                        
+                        <div class="px-3 py-1 bg-emerald-50 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-2xl text-center text-[10px]">
+                            ${change.filter_changed ? 'Filtro OK' : 'Sin filtro'}
+                        </div>
+                        
+                        <button onclick="deleteOilChange(${change.id})" class="text-red-400 hover:text-red-500 text-lg leading-none px-1">×</button>
+                    </div>
+                `;
+                
+                container.appendChild(div);
+            });
+        }
+
+        function deleteOilChange(id) {
+            if (!confirm('¿Eliminar este registro de aceite?')) return;
+            state.oilChanges = state.oilChanges.filter(o => o.id !== id);
+            saveData();
+            renderOilHistory();
+            renderDashboard();
+        }
+
+        // Parts history
+        function renderPartsHistory(filteredType = '') {
+            const container = document.getElementById('parts-history');
+            container.innerHTML = '';
+            
+            const vehicleId = state.currentVehicleId;
+            if (!vehicleId) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">Selecciona un vehículo</div>`;
+                return;
+            }
+            
+            let filtered = state.maintenanceLogs.filter(m => m.vehicle_id === vehicleId);
+            
+            if (filteredType) {
+                filtered = filtered.filter(m => m.type === filteredType);
+            }
+            
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // Populate filter dropdown
+            const filterSelect = document.getElementById('parts-filter');
+            if (filterSelect.options.length < 3) {
+                const types = [...new Set(state.maintenanceLogs.map(m => m.type))];
+                types.forEach(type => {
+                    const opt = document.createElement('option');
+                    opt.value = type;
+                    opt.textContent = getTypeLabel(type);
+                    filterSelect.appendChild(opt);
+                });
+            }
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">No hay repuestos registrados</div>`;
+                return;
+            }
+            
+            filtered.forEach(log => {
+                const div = document.createElement('div');
+                div.className = `px-5 py-4 maintenance-row flex items-center justify-between`;
+                
+                const typeLabel = getTypeLabel(log.type);
+                
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-x-3">
+                            <span class="font-semibold">${typeLabel}</span>
+                            <span class="px-2.5 py-0.5 text-xs rounded-2xl bg-slate-100 dark:bg-slate-800">${log.date}</span>
+                        </div>
+                        <div class="flex items-center gap-x-2 text-xs mt-0.5">
+                            <span class="font-mono">${log.km.toLocaleString()} km</span>
+                            ${log.brand ? `<span class="text-emerald-600">• ${log.brand}</span>` : ''}
+                            ${log.cost ? `<span class="font-medium">$${log.cost.toLocaleString()}</span>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-x-2">
+                        ${log.notes ? `<div class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-xs rounded-2xl max-w-[120px] truncate">${log.notes}</div>` : ''}
+                        <button onclick="deleteMaintenanceLog(${log.id})" class="text-red-400 hover:text-red-500 px-1 text-xl leading-none">×</button>
+                    </div>
+                `;
+                
+                container.appendChild(div);
+            });
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                'filtro_aire': 'Filtro de aire',
+                'filtro_aceite': 'Filtro de aceite',
+                'filtro_combustible': 'Filtro de combustible',
+                'correa_distribucion': 'Correa de distribución',
+                'correa_auxiliar': 'Correa auxiliar',
+                'bomba_agua': 'Bomba de agua',
+                'bateria': 'Batería',
+                'pastillas_freno': 'Pastillas de freno',
+                'discos_freno': 'Discos de freno',
+                'amortiguadores': 'Amortiguadores',
+                'cubiertas': 'Cubiertas',
+                'bujias': 'Bujías',
+                'kit_embrague': 'Kit de embrague',
+                'gnc': 'Equipo GNC',
+                'otro': 'Otro'
+            };
+            return labels[type] || type;
+        }
+
+        function filterParts() {
+            const filter = document.getElementById('parts-filter').value;
+            renderPartsHistory(filter);
+        }
+
+        function deleteMaintenanceLog(id) {
+            if (!confirm('¿Eliminar este registro?')) return;
+            state.maintenanceLogs = state.maintenanceLogs.filter(m => m.id !== id);
+            saveData();
+            renderPartsHistory();
+            renderDashboard();
+        }
+
+        // Fuel
+        function renderFuelHistory() {
+            const container = document.getElementById('fuel-history');
+            container.innerHTML = '';
+            
+            const vehicleId = state.currentVehicleId;
+            if (!vehicleId) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">Selecciona un vehículo</div>`;
+                return;
+            }
+            
+            const filtered = state.fuelLogs
+                .filter(f => f.vehicle_id === vehicleId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            document.getElementById('fuel-count').innerHTML = `${filtered.length} cargas`;
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="px-5 py-8 text-center text-sm text-slate-400">No hay cargas registradas</div>`;
+                return;
+            }
+            
+            filtered.forEach(log => {
+                const div = document.createElement('div');
+                div.className = `px-5 py-3.5 maintenance-row flex items-center gap-4`;
+                
+                const typeLabel = log.type === 'gnc' ? 'GNC' : log.type === 'nafta' ? 'Nafta' : 'Diésel';
+                
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-x-3">
+                            <span class="font-semibold">${log.date}</span>
+                            <span class="px-2 py-px text-xs bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-xl">${typeLabel}</span>
+                        </div>
+                        <div class="text-xs font-mono mt-px">${log.km.toLocaleString()} km • ${log.liters} L/m³</div>
+                    </div>
+                    
+                    <div class="text-right">
+                        <div class="font-semibold">$${log.cost.toLocaleString()}</div>
+                        <div class="text-xs text-emerald-600">$${(log.cost / log.liters).toFixed(0)}/L</div>
+                    </div>
+                    
+                    <button onclick="deleteFuelLog(${log.id})" class="text-red-400 hover:text-red-500 px-1 text-xl">×</button>
+                `;
+                
+                container.appendChild(div);
+            });
+        }
+
+        function deleteFuelLog(id) {
+            if (!confirm('¿Eliminar este registro?')) return;
+            state.fuelLogs = state.fuelLogs.filter(f => f.id !== id);
+            saveData();
+            renderFuelHistory();
+            updateFuelStats();
+        }
+
+        function updateFuelStats() {
+            const vehicleId = state.currentVehicleId;
+            if (!vehicleId) return;
+            
+            const logs = state.fuelLogs.filter(f => f.vehicle_id === vehicleId);
+            
+            if (logs.length === 0) {
+                document.getElementById('fuel-avg-consumption').innerHTML = '—';
+                document.getElementById('fuel-cost-per-km').innerHTML = '—';
+                document.getElementById('fuel-total-spent').innerHTML = '$0';
+                document.getElementById('fuel-last').innerHTML = '—';
+                return;
+            }
+            
+            const sorted = [...logs].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const last = sorted[0];
+            
+            // Calculate total cost
+            const totalCost = logs.reduce((sum, l) => sum + l.cost, 0);
+            
+            // Calculate average consumption (if we have enough data)
+            let avgConsumption = '—';
+            if (sorted.length >= 2) {
+                let totalKm = 0;
+                let totalLiters = 0;
+                
+                for (let i = 0; i < sorted.length - 1; i++) {
+                    const curr = sorted[i];
+                    const prev = sorted[i + 1];
+                    const kmDiff = curr.km - prev.km;
+                    if (kmDiff > 0) {
+                        totalKm += kmDiff;
+                        totalLiters += curr.liters;
+                    }
+                }
+                
+                if (totalLiters > 0 && totalKm > 0) {
+                    avgConsumption = (totalKm / totalLiters).toFixed(1);
+                }
+            }
+            
+            // Cost per km (very rough)
+            let costPerKm = '—';
+            if (sorted.length >= 2) {
+                let totalKm = 0;
+                let totalCostCalc = 0;
+                
+                for (let i = 0; i < sorted.length - 1; i++) {
+                    const curr = sorted[i];
+                    const prev = sorted[i + 1];
+                    const kmDiff = curr.km - prev.km;
+                    if (kmDiff > 0) {
+                        totalKm += kmDiff;
+                        totalCostCalc += curr.cost;
+                    }
+                }
+                
+                if (totalKm > 0) {
+                    costPerKm = (totalCostCalc / totalKm).toFixed(2);
+                }
+            }
+            
+            document.getElementById('fuel-avg-consumption').innerHTML = avgConsumption !== '—' ? avgConsumption : '—';
+            document.getElementById('fuel-cost-per-km').innerHTML = costPerKm !== '—' ? '$' + costPerKm : '—';
+            document.getElementById('fuel-total-spent').innerHTML = '$' + totalCost.toLocaleString();
+            document.getElementById('fuel-last').innerHTML = `${last.date} • ${last.liters} L`;
+        }
+
+        // Render stats
+        function renderStats() {
+            const totalSpentContainer = document.getElementById('stat-total-spent');
+            const servicesCount = document.getElementById('stat-services-count');
+            const lastMaint = document.getElementById('stat-last-maintenance');
+            const nextMaint = document.getElementById('stat-next-maintenance');
+            
+            let totalSpent = 0;
+            let totalServices = 0;
+            
+            // Calculate from oil changes
+            state.oilChanges.forEach(o => {
+                // Assume oil cost is ~$8000 average (not tracked)
+                totalServices++;
+            });
+            
+            // Calculate from maintenance logs
+            state.maintenanceLogs.forEach(m => {
+                totalSpent += m.cost || 0;
+                totalServices++;
+            });
+            
+            state.fuelLogs.forEach(f => {
+                totalSpent += f.cost || 0;
+            });
+            
+            totalSpentContainer.innerHTML = '$' + totalSpent.toLocaleString();
+            servicesCount.innerHTML = totalServices;
+            
+            // Last maintenance
+            let latestDate = null;
+            let latestType = '';
+            
+            const allLogs = [...state.oilChanges, ...state.maintenanceLogs];
+            if (allLogs.length > 0) {
+                const sorted = allLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+                latestDate = sorted[0].date;
+                latestType = sorted[0].brand || 'Mantenimiento';
+            }
+            
+            lastMaint.innerHTML = latestDate ? `${latestDate} <span class="text-xs text-emerald-600">(${latestType})</span>` : '—';
+            
+            // Next maintenance
+            if (state.currentVehicleId) {
+                const next = getNextMaintenances(state.currentVehicleId);
+                if (next.length > 0) {
+                    const nextOne = next[0];
+                    nextMaint.innerHTML = `${nextOne.typeLabel} <span class="text-xs text-emerald-600">(${nextOne.daysLeft} días)</span>`;
+                } else {
+                    nextMaint.innerHTML = '—';
+                }
+            } else {
+                nextMaint.innerHTML = '—';
+            }
+            
+            // Per vehicle stats
+            const perVehicleContainer = document.getElementById('stats-per-vehicle');
+            perVehicleContainer.innerHTML = '';
+            
+            state.vehicles.forEach(vehicle => {
+                let vehicleSpent = 0;
+                let vehicleServices = 0;
+                
+                state.maintenanceLogs.filter(m => m.vehicle_id === vehicle.id).forEach(m => {
+                    vehicleSpent += m.cost || 0;
+                    vehicleServices++;
+                });
+                
+                state.oilChanges.filter(o => o.vehicle_id === vehicle.id).forEach(() => vehicleServices++);
+                
+                const row = document.createElement('div');
+                row.className = `flex justify-between items-center border-b border-slate-100 dark:border-slate-700 py-3 last:border-b-0`;
+                
+                row.innerHTML = `
+                    <div>
+                        <div class="font-medium">${vehicle.name}</div>
+                        <div class="text-xs text-slate-500">${vehicleServices} servicios</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-semibold">$${vehicleSpent.toLocaleString()}</div>
+                    </div>
+                `;
+                
+                perVehicleContainer.appendChild(row);
+            });
+        }
+
+        // Settings
+        function renderSettings() {
+            const container = document.getElementById('vehicles-list');
+            container.innerHTML = '';
+            
+            state.vehicles.forEach(vehicle => {
+                const div = document.createElement('div');
+                div.className = `flex justify-between items-center px-4 py-3 bg-slate-50 dark:bg-slate-800 rounded-3xl`;
+                
+                div.innerHTML = `
+                    <div>
+                        <div class="font-medium">${vehicle.name}</div>
+                        <div class="text-xs text-emerald-600">${vehicle.year} • ${vehicle.km.toLocaleString()} km</div>
+                    </div>
+                    <div class="flex items-center gap-x-1">
+                        <button onclick="updateVehicleKm(${vehicle.id})" class="px-3 py-1 text-xs bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-2xl">Actualizar km</button>
+                        <button onclick="deleteVehicle(${vehicle.id})" class="px-3 py-1 text-xs bg-white dark:bg-slate-700 hover:bg-red-50 text-red-500 rounded-2xl">×</button>
+                    </div>
+                `;
+                
+                container.appendChild(div);
+            });
+        }
+
+        function updateVehicleKm(vehicleId) {
+            const vehicle = state.vehicles.find(v => v.id === vehicleId);
+            if (!vehicle) return;
+            
+            const newKm = prompt(`Nuevo kilometraje para ${vehicle.name}:`, vehicle.km);
+            if (newKm && !isNaN(parseInt(newKm))) {
+                vehicle.km = parseInt(newKm);
+                saveData();
+                renderSettings();
+                renderDashboard();
+                renderVehicleSelector();
+            }
+        }
+
+        function deleteVehicle(vehicleId) {
+            if (!confirm('¿Eliminar este vehículo y todos sus datos?')) return;
+            
+            state.vehicles = state.vehicles.filter(v => v.id !== vehicleId);
+            state.oilChanges = state.oilChanges.filter(o => o.vehicle_id !== vehicleId);
+            state.maintenanceLogs = state.maintenanceLogs.filter(m => m.vehicle_id !== vehicleId);
+            state.fuelLogs = state.fuelLogs.filter(f => f.vehicle_id !== vehicleId);
+            
+            if (state.currentVehicleId === vehicleId) {
+                state.currentVehicleId = state.vehicles.length > 0 ? state.vehicles[0].id : null;
+            }
+            
+            saveData();
+            renderVehicleSelector();
+            renderDashboard();
+            renderOilHistory();
+            renderPartsHistory();
+            renderFuelHistory();
+            renderSettings();
+        }
+
+        // Modals
+        function showQuickAddModal() {
+            document.getElementById('quick-add-modal').classList.remove('hidden');
+            document.getElementById('quick-add-modal').classList.add('flex');
+        }
+        
+        function hideQuickAddModal() {
+            document.getElementById('quick-add-modal').classList.add('hidden');
+            document.getElementById('quick-add-modal').classList.remove('flex');
+        }
+        
+        function quickAddAction(type) {
+            hideQuickAddModal();
+            
+            if (type === 'cambio_aceite') {
+                showOilModal();
+            } else {
+                showPartsModal(type);
+            }
+        }
+        
+        function showOilModal() {
+            const modal = document.getElementById('oil-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Populate vehicles
+            const select = document.getElementById('oil-vehicle');
+            select.innerHTML = '';
+            
+            state.vehicles.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = v.name;
+                if (v.id === state.currentVehicleId) opt.selected = true;
+                select.appendChild(opt);
+            });
+            
+            // Suggest last oil brand
+            const lastOil = state.oilChanges
+                .filter(o => o.vehicle_id === state.currentVehicleId)
+                .sort((a,b) => new Date(b.date) - new Date(a.date))[0];
+            
+            if (lastOil) {
+                document.getElementById('oil-brand').value = lastOil.brand;
+                document.getElementById('oil-viscosity').value = lastOil.viscosity;
+            }
+        }
+        
+        function hideOilModal() {
+            document.getElementById('oil-modal').classList.add('hidden');
+            document.getElementById('oil-modal').classList.remove('flex');
+        }
+        
+        function saveOilChange() {
+            const vehicleId = parseInt(document.getElementById('oil-vehicle').value);
+            const date = document.getElementById('oil-date').value;
+            const km = parseInt(document.getElementById('oil-km').value);
+            const brand = document.getElementById('oil-brand').value;
+            const viscosity = document.getElementById('oil-viscosity').value;
+            const filter = document.getElementById('oil-filter').checked;
+            const notes = document.getElementById('oil-notes').value;
+            
+            if (!vehicleId || !date || !km || !brand) {
+                alert('Por favor completa los campos obligatorios');
+                return;
+            }
+            
+            const newOil = {
+                id: Date.now(),
+                vehicle_id: vehicleId,
+                date: date,
+                km: km,
+                brand: brand,
+                viscosity: viscosity,
+                filter_changed: filter,
+                notes: notes,
+                next_km: km + state.settings.oilIntervalKm,
+                next_date: calculateNextDate(date, state.settings.oilIntervalMonths)
+            };
+            
+            state.oilChanges.push(newOil);
+            
+            // Update vehicle km if higher
+            const vehicle = state.vehicles.find(v => v.id === vehicleId);
+            if (vehicle && km > vehicle.km) {
+                vehicle.km = km;
+            }
+            
+            saveData();
+            hideOilModal();
+            
+            // Refresh views
+            renderOilHistory();
+            renderDashboard();
+            showToast('Cambio de aceite registrado correctamente');
+        }
+        
+        function showPartsModal(preselectType = null) {
+            const modal = document.getElementById('parts-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Populate vehicles
+            const select = document.getElementById('parts-vehicle');
+            select.innerHTML = '';
+            
+            state.vehicles.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = v.name;
+                if (v.id === state.currentVehicleId) opt.selected = true;
+                select.appendChild(opt);
+            });
+            
+            // Preselect type
+            if (preselectType) {
+                const typeSelect = document.getElementById('parts-type');
+                typeSelect.value = preselectType;
+            }
+        }
+        
+        function hidePartsModal() {
+            document.getElementById('parts-modal').classList.add('hidden');
+            document.getElementById('parts-modal').classList.remove('flex');
+        }
+        
+        function savePartsChange() {
+            const vehicleId = parseInt(document.getElementById('parts-vehicle').value);
+            const type = document.getElementById('parts-type').value;
+            const date = document.getElementById('parts-date').value;
+            const km = parseInt(document.getElementById('parts-km').value);
+            const brand = document.getElementById('parts-brand').value;
+            const cost = parseInt(document.getElementById('parts-cost').value) || 0;
+            const notes = document.getElementById('parts-notes').value;
+            
+            if (!vehicleId || !type || !date || !km) {
+                alert('Por favor completa los campos obligatorios');
+                return;
+            }
+            
+            const newLog = {
+                id: Date.now(),
+                vehicle_id: vehicleId,
+                type: type,
+                date: date,
+                km: km,
+                brand: brand,
+                cost: cost,
+                notes: notes
+            };
+            
+            state.maintenanceLogs.push(newLog);
+            
+            // Update vehicle km if higher
+            const vehicle = state.vehicles.find(v => v.id === vehicleId);
+            if (vehicle && km > vehicle.km) {
+                vehicle.km = km;
+            }
+            
+            saveData();
+            hidePartsModal();
+            renderPartsHistory();
+            renderDashboard();
+            showToast('Repuesto registrado correctamente');
+        }
+        
+        function showFuelModal() {
+            const modal = document.getElementById('fuel-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Populate vehicles
+            const select = document.getElementById('fuel-vehicle');
+            select.innerHTML = '';
+            
+            state.vehicles.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = v.name;
+                if (v.id === state.currentVehicleId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+        
+        function hideFuelModal() {
+            document.getElementById('fuel-modal').classList.add('hidden');
+            document.getElementById('fuel-modal').classList.remove('flex');
+        }
+        
+        function saveFuelLog() {
+            const vehicleId = parseInt(document.getElementById('fuel-vehicle').value);
+            const date = document.getElementById('fuel-date').value;
+            const km = parseInt(document.getElementById('fuel-km').value);
+            const liters = parseFloat(document.getElementById('fuel-liters').value);
+            const cost = parseInt(document.getElementById('fuel-cost').value) || 0;
+            const type = document.getElementById('fuel-type').value;
+            const notes = document.getElementById('fuel-notes').value;
+            
+            if (!vehicleId || !date || !km || !liters || !cost) {
+                alert('Por favor completa los campos obligatorios');
+                return;
+            }
+            
+            const newLog = {
+                id: Date.now(),
+                vehicle_id: vehicleId,
+                date: date,
+                km: km,
+                liters: liters,
+                cost: cost,
+                type: type,
+                notes: notes
+            };
+            
+            state.fuelLogs.push(newLog);
+            
+            // Update vehicle km if higher
+            const vehicle = state.vehicles.find(v => v.id === vehicleId);
+            if (vehicle && km > vehicle.km) {
+                vehicle.km = km;
+            }
+            
+            saveData();
+            hideFuelModal();
+            renderFuelHistory();
+            updateFuelStats();
+            showToast('Carga de combustible registrada');
+        }
+        
+        function showAddVehicleModal() {
+            document.getElementById('add-vehicle-modal').classList.remove('hidden');
+            document.getElementById('add-vehicle-modal').classList.add('flex');
+        }
+        
+        function hideAddVehicleModal() {
+            document.getElementById('add-vehicle-modal').classList.add('hidden');
+            document.getElementById('add-vehicle-modal').classList.remove('flex');
+        }
+        
+        function addNewVehicle() {
+            const name = document.getElementById('new-vehicle-name').value.trim();
+            const year = parseInt(document.getElementById('new-vehicle-year').value);
+            const km = parseInt(document.getElementById('new-vehicle-km').value) || 0;
+            
+            if (!name) {
+                alert('Ingresa un nombre para el vehículo');
+                return;
+            }
+            
+            const newVehicle = {
+                id: Date.now(),
+                name: name,
+                year: year || new Date().getFullYear(),
+                model: name.split(' ')[0],
+                km: km
+            };
+            
+            state.vehicles.push(newVehicle);
+            saveData();
+            
+            hideAddVehicleModal();
+            renderVehicleSelector();
+            renderSettings();
+            
+            // Set as current
+            state.currentVehicleId = newVehicle.id;
+            renderVehicleSelector();
+            renderDashboard();
+            
+            showToast('Vehículo agregado');
+        }
+        
+        // Utility functions
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                icon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                icon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-20 left-1/2 -translate-x-1/2 px-5 py-3 bg-slate-900 text-white text-sm rounded-3xl shadow-xl flex items-center gap-x-3 z-[200]`;
+            toast.innerHTML = `
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.transition = 'all 0.3s ease';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.parentNode.removeChild(toast), 300);
+            }, 2400);
+        }
+        
+        function exportData() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = 'mantenimiento_vehicular_backup.json';
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToast('Datos exportados');
+        }
+        
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        
+                        if (imported.vehicles && imported.oilChanges) {
+                            if (confirm('¿Reemplazar todos los datos actuales con los importados?')) {
+                                state = imported;
+                                saveData();
+                                
+                                // Refresh UI
+                                renderVehicleSelector();
+                                renderDashboard();
+                                renderOilHistory();
+                                renderPartsHistory();
+                                renderFuelHistory();
+                                updateFuelStats();
+                                renderSettings();
+                                
+                                showToast('Datos importados correctamente');
+                            }
+                        } else {
+                            alert('Archivo JSON no válido');
+                        }
+                    } catch (err) {
+                        alert('Error al leer el archivo: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        function resetData() {
+            if (!confirm('¿Estás seguro de que quieres eliminar TODOS los datos?')) return;
+            
+            localStorage.removeItem('mantenimiento_vehicular');
+            location.reload();
+        }
+        
+        // PWA Setup
+        function setupPWA() {
+            // Register Service Worker
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('sw.js')
+                        .then(registration => {
+                            console.log('ServiceWorker registrado:', registration.scope);
+                        })
+                        .catch(error => {
+                            console.log('Error registrando ServiceWorker:', error);
+                        });
+                });
+            }
+            
+            // Prompt for install on Android/Chrome
+            let deferredPrompt;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                
+                // Show install button in settings if needed (simple toast for demo)
+                setTimeout(() => {
+                    const installBtn = document.createElement('button');
+                    installBtn.className = `fixed bottom-[90px] right-6 px-4 py-2 bg-white dark:bg-slate-900 shadow-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold rounded-3xl flex items-center gap-x-2 z-50`;
+                    installBtn.innerHTML = `📲 Instalar app`;
+                    
+                    installBtn.onclick = () => {
+                        deferredPrompt.prompt();
+                        deferredPrompt.userChoice.then((choice) => {
+                            if (choice.outcome === 'accepted') {
+                                console.log('PWA instalada');
+                            }
+                            installBtn.parentNode.removeChild(installBtn);
+                            deferredPrompt = null;
+                        });
+                    };
+                    
+                    document.body.appendChild(installBtn);
+                    
+                    setTimeout(() => {
+                        if (installBtn && installBtn.parentNode) installBtn.parentNode.removeChild(installBtn);
+                    }, 14000);
+                }, 4500);
+            });
+            
+            // iOS install instructions hint
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            if (isIOS && !window.navigator.standalone) {
+                console.log('%c[Info] Para instalar en iOS: comparte > Añadir a pantalla de inicio', 'color:#64748b');
+            }
+        }
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.metaKey && e.key === "/") {
+                e.preventDefault();
+                const quick = document.getElementById('quick-add-modal');
+                if (!quick.classList.contains('hidden')) {
+                    hideQuickAddModal();
+                } else {
+                    showQuickAddModal();
+                }
+            }
+        });
+        
+        // Boot app
+        window.onload = function() {
+            initApp();
+            
+            // Load theme preference
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+            
+            // Bonus: Show a tip on first load
+            if (!localStorage.getItem('mantenimiento_vehicular')) {
+                setTimeout(() => {
+                    const tip = document.createElement('div');
+                    tip.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:white;padding:8px 16px;border-radius:9999px;font-size:12px;';
+                    tip.innerHTML = `💡 Tip: Toca "+" para registrar mantenimientos rápido`;
+                    document.body.appendChild(tip);
+                    
+                    setTimeout(() => {
+                        if (tip.parentNode) tip.parentNode.removeChild(tip);
+                    }, 5200);
+                }, 8000);
+            }
+        };
+        
+        // Make some functions global for console debugging
+        window.MV = { state, saveData, renderDashboard };
+    </script>
+</body>
+</html>
